@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ストップウォッチ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+1+Code:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    height: 100%;
+  }
+  body {
+    font-family: 'BIZ UDPGothic', sans-serif;
+    background: linear-gradient(135deg, #f4f7fb 0%, #e8eef7 100%);
+    color: #2c3e50;
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .container {
+    width: 100%;
+    max-width: 720px;
+    background: #ffffff;
+    border-radius: 24px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    padding: 32px 28px;
+    margin: 10px 0;
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #34495e;
+    margin-bottom: 24px;
+    letter-spacing: 0.05em;
+  }
+
+  /* メインタイマー表示 */
+  .timer-display {
+    background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    border-radius: 20px;
+    padding: 36px 20px;
+    text-align: center;
+    margin-bottom: 24px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+  .timer-main {
+    font-family: 'M PLUS 1 Code', monospace;
+    font-size: 4.2rem;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.05em;
+    line-height: 1.1;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  .timer-main .ms {
+    font-size: 2.6rem;
+    color: #95c8ef;
+  }
+
+  /* 単位換算表示 */
+  .conversion {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+  }
+  .conversion-toggle {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: 'BIZ UDPGothic', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #5a6c7d;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    margin-bottom: 14px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    min-height: 36px;
+  }
+  .conversion.collapsed .conversion-toggle {
+    margin-bottom: 0;
+  }
+  .conversion-toggle-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .conversion-toggle-left::before {
+    content: "🔁";
+    font-size: 1.1rem;
+  }
+  .chevron {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border-radius: 50%;
+    transition: transform 0.25s;
+    font-size: 0.7rem;
+    color: #5a6c7d;
+    border: 1px solid #e2e8f0;
+  }
+  .conversion.collapsed .chevron {
+    transform: rotate(-90deg);
+  }
+  .conversion.collapsed .conversion-grid {
+    display: none;
+  }
+  .conversion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .conv-item {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-left: 4px solid #6ab7d6;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .conv-item:nth-child(2) { border-left-color: #7fc99a; }
+  .conv-item:nth-child(3) { border-left-color: #f0b27a; }
+  .conv-item:nth-child(4) { border-left-color: #d98ab2; }
+  .conv-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #5a6c7d;
+  }
+  .conv-en {
+    font-weight: 400;
+    color: #95a5b6;
+    font-size: 0.9em;
+    margin-left: 2px;
+  }
+  .conv-value {
+    font-family: 'M PLUS 1 Code', monospace;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: #2c3e50;
+  }
+
+  /* 操作ボタン */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 20px 12px;
+    font-family: 'BIZ UDPGothic', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s, background 0.2s;
+    min-height: 64px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #4caf7e 0%, #3d9669 100%);
+    box-shadow: 0 4px 12px rgba(76, 175, 126, 0.3);
+  }
+  .btn-start:hover {
+    background: linear-gradient(135deg, #5cbf8e 0%, #4ca679 100%);
+  }
+  .btn-stop {
+    background: linear-gradient(135deg, #e57373 0%, #d65656 100%);
+    box-shadow: 0 4px 12px rgba(229, 115, 115, 0.3);
+  }
+  .btn-stop:hover {
+    background: linear-gradient(135deg, #ee8585 0%, #e66767 100%);
+  }
+  .btn-lap {
+    background: linear-gradient(135deg, #5b9bd5 0%, #4a8ac4 100%);
+    box-shadow: 0 4px 12px rgba(91, 155, 213, 0.3);
+  }
+  .btn-lap:hover:not(:disabled) {
+    background: linear-gradient(135deg, #6cabe5 0%, #5b9bd5 100%);
+  }
+  .btn-reset {
+    background: linear-gradient(135deg, #95a5b6 0%, #7f8fa1 100%);
+    box-shadow: 0 4px 12px rgba(149, 165, 182, 0.3);
+  }
+  .btn-reset:hover:not(:disabled) {
+    background: linear-gradient(135deg, #a5b5c6 0%, #8f9fb1 100%);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* ラップタイム */
+  .lap-section {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .lap-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #5a6c7d;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lap-title-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lap-title-left::before {
+    content: "🏁";
+    font-size: 1.1rem;
+  }
+  .lap-count {
+    font-size: 0.85rem;
+    color: #7f8fa1;
+    font-weight: 500;
+    background: #ffffff;
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+  .lap-list {
+    max-height: 280px;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .lap-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .lap-list::-webkit-scrollbar-track {
+    background: #e2e8f0;
+    border-radius: 3px;
+  }
+  .lap-list::-webkit-scrollbar-thumb {
+    background: #95a5b6;
+    border-radius: 3px;
+  }
+  .lap-item {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 60px 1fr 1fr;
+    gap: 12px;
+    align-items: center;
+    font-family: 'M PLUS 1 Code', monospace;
+    font-size: 1rem;
+    border-left: 4px solid #5b9bd5;
+  }
+  .lap-item.best {
+    border-left-color: #4caf7e;
+    background: #e8f5e9;
+  }
+  .lap-item.worst {
+    border-left-color: #e57373;
+    background: #ffebee;
+  }
+  .lap-num {
+    font-family: 'BIZ UDPGothic', sans-serif;
+    font-weight: 700;
+    color: #5a6c7d;
+    font-size: 0.95rem;
+  }
+  .lap-time {
+    color: #2c3e50;
+    font-weight: 500;
+  }
+  .lap-diff {
+    color: #7f8fa1;
+    font-size: 0.9rem;
+    text-align: right;
+  }
+  .lap-empty {
+    text-align: center;
+    color: #95a5b6;
+    padding: 20px;
+    font-size: 0.95rem;
+  }
+
+  /* レスポンシブ */
+  @media (max-width: 480px) {
+    body {
+      padding: 12px;
+    }
+    .container {
+      padding: 24px 18px;
+      border-radius: 20px;
+    }
+    h1 {
+      font-size: 1.35rem;
+    }
+    .timer-main {
+      font-size: 3.2rem;
+    }
+    .timer-main .ms {
+      font-size: 2rem;
+    }
+    .conversion-grid {
+      grid-template-columns: 1fr;
+    }
+    .conv-label {
+      font-size: 0.9rem;
+    }
+    .conv-value {
+      font-size: 1rem;
+    }
+    .lap-item {
+      grid-template-columns: 50px 1fr 1fr;
+      font-size: 0.9rem;
+      padding: 10px 12px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>ストップウォッチ</h1>
+
+  <div class="timer-display">
+    <div class="timer-main">
+      <span id="mainTime">00:00</span><span class="ms" id="msTime">.00</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-start" id="startBtn">スタート</button>
+    <button class="btn btn-lap" id="secondaryBtn" data-action="lap" disabled>ラップ</button>
+  </div>
+
+  <div class="conversion" id="conversion">
+    <button class="conversion-toggle" id="conversionToggle" aria-expanded="true" aria-controls="conversionGrid">
+      <span class="conversion-toggle-left">単位換算</span>
+      <span class="chevron" aria-hidden="true">▼</span>
+    </button>
+    <div class="conversion-grid" id="conversionGrid">
+      <div class="conv-item">
+        <span class="conv-label">時間 <span class="conv-en">(Hour)</span></span>
+        <span class="conv-value" id="convHour">0.0000 h</span>
+      </div>
+      <div class="conv-item">
+        <span class="conv-label">分 <span class="conv-en">(Minute)</span></span>
+        <span class="conv-value" id="convMin">0.0000 分</span>
+      </div>
+      <div class="conv-item">
+        <span class="conv-label">秒 <span class="conv-en">(Second)</span></span>
+        <span class="conv-value" id="convSec">0.00 秒</span>
+      </div>
+      <div class="conv-item">
+        <span class="conv-label">ミリ秒 <span class="conv-en">(Millisecond)</span></span>
+        <span class="conv-value" id="convMs">0 ms</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="lap-section">
+    <div class="lap-title">
+      <span class="lap-title-left">ラップタイム</span>
+      <span class="lap-count" id="lapCount">0 件</span>
+    </div>
+    <ul class="lap-list" id="lapList">
+      <li class="lap-empty">ラップボタンで記録します</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // 状態
+  let startTime = 0;
+  let accumulated = 0;
+  let running = false;
+  let rafId = null;
+  let lastLapTime = 0;
+  let laps = [];
+
+  // 要素
+  const mainTime = document.getElementById('mainTime');
+  const msTime = document.getElementById('msTime');
+  const convHour = document.getElementById('convHour');
+  const convMin = document.getElementById('convMin');
+  const convSec = document.getElementById('convSec');
+  const convMs = document.getElementById('convMs');
+  const startBtn = document.getElementById('startBtn');
+  const secondaryBtn = document.getElementById('secondaryBtn');
+  const lapList = document.getElementById('lapList');
+  const lapCount = document.getElementById('lapCount');
+
+  // 現在の経過時間（ミリ秒）を取得
+  function getElapsed() {
+    if (running) {
+      return accumulated + (performance.now() - startTime);
+    }
+    return accumulated;
+  }
+
+  // 時間をフォーマット（メイン表示用）
+  function formatMain(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSec / 3600);
+    const minutes = Math.floor((totalSec % 3600) / 60);
+    const seconds = totalSec % 60;
+    const centi = Math.floor((ms % 1000) / 10);
+    let mainStr;
+    if (hours > 0) {
+      mainStr = String(hours).padStart(2, '0') + ':' +
+                String(minutes).padStart(2, '0') + ':' +
+                String(seconds).padStart(2, '0');
+    } else {
+      mainStr = String(minutes).padStart(2, '0') + ':' +
+                String(seconds).padStart(2, '0');
+    }
+    const msStr = '.' + String(centi).padStart(2, '0');
+    return { main: mainStr, ms: msStr };
+  }
+
+  // ラップ表示用
+  function formatLap(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSec / 3600);
+    const minutes = Math.floor((totalSec % 3600) / 60);
+    const seconds = totalSec % 60;
+    const centi = Math.floor((ms % 1000) / 10);
+    if (hours > 0) {
+      return String(hours).padStart(2, '0') + ':' +
+             String(minutes).padStart(2, '0') + ':' +
+             String(seconds).padStart(2, '0') + '.' +
+             String(centi).padStart(2, '0');
+    }
+    return String(minutes).padStart(2, '0') + ':' +
+           String(seconds).padStart(2, '0') + '.' +
+           String(centi).padStart(2, '0');
+  }
+
+  // 3桁区切り
+  function withCommas(n) {
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  // 表示更新
+  function updateDisplay() {
+    const elapsed = getElapsed();
+    const f = formatMain(elapsed);
+    mainTime.textContent = f.main;
+    msTime.textContent = f.ms;
+
+    const totalMs = Math.floor(elapsed);
+    const totalSec = elapsed / 1000;
+    const totalMin = elapsed / 60000;
+    const totalHour = elapsed / 3600000;
+
+    convHour.textContent = totalHour.toFixed(4) + ' h';
+    convMin.textContent = totalMin.toFixed(4) + ' 分';
+    convSec.textContent = totalSec.toFixed(2) + ' 秒';
+    convMs.textContent = withCommas(totalMs) + ' ms';
+  }
+
+  // セカンダリボタンの表示を状態に合わせて切り替え
+  function updateSecondaryButton() {
+    if (running) {
+      // 計測中: ラップボタン
+      secondaryBtn.textContent = 'ラップ';
+      secondaryBtn.className = 'btn btn-lap';
+      secondaryBtn.dataset.action = 'lap';
+      secondaryBtn.disabled = false;
+    } else if (accumulated > 0) {
+      // 停止中(計測値あり): リセットボタン
+      secondaryBtn.textContent = 'リセット';
+      secondaryBtn.className = 'btn btn-reset';
+      secondaryBtn.dataset.action = 'reset';
+      secondaryBtn.disabled = false;
+    } else {
+      // 初期状態: ラップボタン(無効)
+      secondaryBtn.textContent = 'ラップ';
+      secondaryBtn.className = 'btn btn-lap';
+      secondaryBtn.dataset.action = 'lap';
+      secondaryBtn.disabled = true;
+    }
+  }
+
+  // アニメーションループ
+  function tick() {
+    updateDisplay();
+    if (running) {
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  // スタート/ストップ
+  function toggleStart() {
+    if (!running) {
+      startTime = performance.now();
+      running = true;
+      startBtn.textContent = 'ストップ';
+      startBtn.classList.remove('btn-start');
+      startBtn.classList.add('btn-stop');
+      updateSecondaryButton();
+      tick();
+    } else {
+      accumulated += performance.now() - startTime;
+      running = false;
+      startBtn.textContent = 'スタート';
+      startBtn.classList.remove('btn-stop');
+      startBtn.classList.add('btn-start');
+      cancelAnimationFrame(rafId);
+      updateDisplay();
+      updateSecondaryButton();
+    }
+  }
+
+  // ラップ
+  function recordLap() {
+    const total = getElapsed();
+    const diff = total - lastLapTime;
+    lastLapTime = total;
+    laps.push({
+      num: laps.length + 1,
+      total: total,
+      diff: diff
+    });
+    renderLaps();
+  }
+
+  // ラップ一覧描画
+  function renderLaps() {
+    if (laps.length === 0) {
+      lapList.innerHTML = '<li class="lap-empty">ラップボタンで記録します</li>';
+      lapCount.textContent = '0 件';
+      return;
+    }
+
+    lapCount.textContent = laps.length + ' 件';
+
+    let bestIdx = -1, worstIdx = -1;
+    if (laps.length >= 2) {
+      let bestDiff = Infinity, worstDiff = -Infinity;
+      laps.forEach((lap, i) => {
+        if (lap.diff < bestDiff) { bestDiff = lap.diff; bestIdx = i; }
+        if (lap.diff > worstDiff) { worstDiff = lap.diff; worstIdx = i; }
+      });
+    }
+
+    const html = laps.slice().reverse().map((lap) => {
+      const i = laps.indexOf(lap);
+      let cls = 'lap-item';
+      if (i === bestIdx) cls += ' best';
+      else if (i === worstIdx) cls += ' worst';
+      return '<li class="' + cls + '">' +
+        '<span class="lap-num">No.' + lap.num + '</span>' +
+        '<span class="lap-time">' + formatLap(lap.diff) + '</span>' +
+        '<span class="lap-diff">合計 ' + formatLap(lap.total) + '</span>' +
+      '</li>';
+    }).join('');
+    lapList.innerHTML = html;
+  }
+
+  // リセット
+  function reset() {
+    if (running) {
+      cancelAnimationFrame(rafId);
+      running = false;
+      startBtn.textContent = 'スタート';
+      startBtn.classList.remove('btn-stop');
+      startBtn.classList.add('btn-start');
+    }
+    startTime = 0;
+    accumulated = 0;
+    lastLapTime = 0;
+    laps = [];
+    updateDisplay();
+    renderLaps();
+    updateSecondaryButton();
+  }
+
+  // セカンダリボタンのクリック(状態によってラップorリセット)
+  function handleSecondary() {
+    if (secondaryBtn.disabled) return;
+    if (secondaryBtn.dataset.action === 'lap') {
+      recordLap();
+    } else {
+      reset();
+    }
+  }
+
+  // イベント
+  startBtn.addEventListener('click', toggleStart);
+  secondaryBtn.addEventListener('click', handleSecondary);
+
+  // 単位換算の表示/非表示トグル
+  const conversion = document.getElementById('conversion');
+  const conversionToggle = document.getElementById('conversionToggle');
+  conversionToggle.addEventListener('click', () => {
+    const collapsed = conversion.classList.toggle('collapsed');
+    conversionToggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+
+  // キーボードショートカット
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleStart();
+    } else if (e.code === 'KeyL' && running) {
+      e.preventDefault();
+      recordLap();
+    } else if (e.code === 'KeyR' && !running && accumulated > 0) {
+      e.preventDefault();
+      reset();
+    }
+  });
+
+  // 初期表示
+  updateDisplay();
+})();
+</script>
+</body>
+</html>
